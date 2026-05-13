@@ -1,0 +1,6 @@
+com\recipe\service\RecipeService.class
+com\recipe\model\Recipe.class
+com\recipe\SpringAiRecipeApplication.class
+com\recipe\controller\WebController.class
+com\recipe\model\RecipeRequest.class
+com\recipe\controller\RecipeController.class

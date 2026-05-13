@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chef AI — Spring AI Recipe Generator</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0f0f0f;
+            color: #f0f0f0;
+            min-height: 100vh;
+        }
+
+        header {
+            border-bottom: 1px solid #222;
+            padding: 1.2rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        header .logo { font-size: 1.5rem; }
+        header h1 { font-size: 1.2rem; font-weight: 600; color: #fff; }
+        header p { font-size: 0.8rem; color: #666; margin-top: 2px; }
+
+        .badge {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: #aaa;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 99px;
+            margin-left: auto;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #222;
+            padding-bottom: 0;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            color: #666;
+            padding: 0.6rem 1.1rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            transition: all 0.15s;
+        }
+        .tab-btn:hover { color: #ccc; }
+        .tab-btn.active { color: #fff; border-bottom-color: #fff; }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        label {
+            display: block;
+            font-size: 0.78rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.4rem;
+            margin-top: 1.2rem;
+        }
+
+        input[type=text], select, textarea {
+            width: 100%;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            color: #f0f0f0;
+            padding: 0.7rem 1rem;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        input[type=text]:focus, select:focus, textarea:focus {
+            border-color: #555;
+        }
+        select option { background: #1a1a1a; }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+        .btn {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: opacity 0.15s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #333;
+            color: #ccc;
+        }
+        .btn-outline:hover { border-color: #666; opacity: 1; }
+
+        /* Loading */
+        .loading { display: none; align-items: center; gap: 10px; color: #666; font-size: 0.85rem; margin-top: 1rem; }
+        .loading.show { display: flex; }
+        .spinner { width: 16px; height: 16px; border: 2px solid #333; border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Result card */
+        .recipe-card {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-top: 1.5rem;
+            display: none;
+        }
+        .recipe-card.show { display: block; }
+
+        .recipe-name { font-size: 1.4rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem; }
+        .recipe-desc { color: #888; font-size: 0.9rem; margin-bottom: 1.25rem; line-height: 1.5; }
+
+        .meta-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+        .meta-chip {
+            background: #111;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        .meta-chip span { color: #666; }
+        .meta-chip strong { color: #ddd; }
+
+        .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #555; margin: 1.25rem 0 0.6rem; }
+
+        .ingredients-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+        .ingredient { background: #111; border: 1px solid #222; border-radius: 6px; padding: 6px 10px; font-size: 0.83rem; color: #ccc; }
+
+        .steps-list { list-style: none; }
+        .steps-list li {
+            display: flex;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #1e1e1e;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: #ccc;
+        }
+        .steps-list li:last-child { border-bottom: none; }
+        .step-num {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: #222;
+            color: #888;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 600;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .chef-tip {
+            background: #111;
+            border-left: 3px solid #555;
+            border-radius: 0 8px 8px 0;
+            padding: 12px 16px;
+            margin-top: 1.25rem;
+            font-size: 0.85rem;
+            color: #aaa;
+            line-height: 1.5;
+        }
+        .chef-tip strong { color: #ddd; display: block; margin-bottom: 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+        .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 1rem; }
+        .tag { background: #222; border-radius: 99px; padding: 3px 10px; font-size: 0.75rem; color: #999; }
+
+        /* Stream panel */
+        .stream-output {
+            background: #0d0d0d;
+            border: 1px solid #2a2a2a;
+            border-radius: 10px;
+            padding: 1.25rem;
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: #bbb;
+            white-space: pre-wrap;
+            margin-top: 1rem;
+        }
+        .cursor { display: inline-block; width: 2px; height: 1em; background: #888; animation: blink 0.8s step-end infinite; vertical-align: text-bottom; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Ask Chef panel */
+        .answer-box {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            font-size: 0.88rem;
+            line-height: 1.7;
+            color: #ccc;
+            display: none;
+        }
+        .answer-box.show { display: block; }
+
+        .error { color: #e05c5c; font-size: 0.85rem; margin-top: 0.75rem; display: none; }
+        .error.show { display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🍳</div>
+    <div>
+        <h1>Chef AI</h1>
+        <p>Powered by Spring AI + OpenAI</p>
+    </div>
+    <div class="badge">Spring AI 1.0.0</div>
+</header>
+
+<div class="container">
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('generate', this)">Generate Recipe</button>
+        <button class="tab-btn" onclick="switchTab('stream', this)">Quick Ideas (Streaming)</button>
+        <button class="tab-btn" onclick="switchTab('ask', this)">Ask Chef AI</button>
+    </div>
+
+    <!-- ==================== TAB 1: GENERATE ==================== -->
+    <div id="tab-generate" class="tab-panel active">
+        <label>Ingredients you have</label>
+        <input type="text" id="ingredients" placeholder="e.g. chicken, garlic, lemon, olive oil, pasta" />
+
+        <div class="row">
+            <div>
+                <label>Cuisine Style</label>
+                <select id="cuisine">
+                    <option value="">Any cuisine</option>
+                    <option>Italian</option>
+                    <option>Indian</option>
+                    <option>Mexican</option>
+                    <option>Chinese</option>
+                    <option>Thai</option>
+                    <option>Mediterranean</option>
+                    <option>Japanese</option>
+                    <option>French</option>
+                </select>
+            </div>
+            <div>
+                <label>Dietary Restrictions</label>
+                <select id="dietary">
+                    <option value="none">None</option>
+                    <option>Vegetarian</option>
+                    <option>Vegan</option>
+                    <option>Gluten-free</option>
+                    <option>Dairy-free</option>
+                    <option>Keto</option>
+                </select>
+            </div>
+        </div>
+
+        <label>Servings</label>
+        <select id="servings">
+            <option value="1">1 person</option>
+            <option value="2">2 people</option>
+            <option value="4" selected>4 people</option>
+            <option value="6">6 people</option>
+            <option value="8">8 people</option>
+        </select>
+
+        <button class="btn" onclick="generateRecipe()">✨ Generate Recipe</button>
+
+        <div class="loading" id="gen-loading">
+            <div class="spinner"></div>
+            Chef AI is crafting your recipe...
+        </div>
+        <div class="error" id="gen-error"></div>
+
+        <!-- Recipe Result -->
+        <div class="recipe-card" id="recipe-card">
+            <div class="recipe-name" id="r-name"></div>
+            <div class="recipe-desc" id="r-desc"></div>
+            <div class="meta-row" id="r-meta"></div>
+            <div class="section-title">Ingredients</div>
+            <div class="ingredients-grid" id="r-ingredients"></div>
+            <div class="section-title">Steps</div>
+            <ol class="steps-list" id="r-steps"></ol>
+            <div class="chef-tip" id="r-tip"></div>
+            <div class="tags" id="r-tags"></div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 2: STREAM ==================== -->
+    <div id="tab-stream" class="tab-panel">
+        <label>What ingredients do you have?</label>
+        <input type="text" id="stream-ingredients" placeholder="e.g. eggs, spinach, feta cheese" />
+
+        <button class="btn" onclick="streamIdeas()">⚡ Get Quick Ideas</button>
+        <button class="btn btn-outline" onclick="clearStream()" style="margin-left: 8px; margin-top: 1.5rem;">Clear</button>
+
+        <div class="stream-output" id="stream-output">
+            <span style="color:#444">// Streaming response will appear here word by word...</span>
+        </div>
+
+        <p style="color:#555; font-size:0.78rem; margin-top:0.75rem;">
+            This uses <code style="color:#888">GET /api/recipe/stream</code> → Spring AI <code style="code;color:#888">.stream().content()</code> → Flux&lt;String&gt; → Server-Sent Events
+        </p>
+    </div>
+
+    <!-- ==================== TAB 3: ASK ==================== -->
+    <div id="tab-ask" class="tab-panel">
+        <label>Ask Chef AI anything about cooking</label>
+        <input type="text" id="question" placeholder="e.g. How do I make pasta al dente? What spices go with lamb?" />
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem;">
+            <button class="btn btn-outline" style="margin-top:0" onclick="quickAsk('How do I make pasta perfectly al dente?')">Pasta tips</button>
+            <button class="btn btn-outline" style="margin-top:0" onclick="quickAsk('What is the secret to a crispy chicken skin?')">Crispy chicken</button>
+            <button class="btn btn-outline" style="margin-top:0" onclick="quickAsk('What spices are essential in Indian cooking?')">Indian spices</button>
+        </div>
+
+        <button class="btn" onclick="askChef()">💬 Ask Chef AI</button>
+
+        <div class="loading" id="ask-loading">
+            <div class="spinner"></div>
+            Chef AI is thinking...
+        </div>
+
+        <div class="answer-box" id="answer-box"></div>
+
+        <p style="color:#555; font-size:0.78rem; margin-top:0.75rem;">
+            This uses <code style="color:#888">GET /api/recipe/ask</code> → Spring AI <code style="color:#888">.call().content()</code> → String
+        </p>
+    </div>
+
+</div>
+
+<script>
+    // ======= Tab switching =======
+    function switchTab(name, btn) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // ======= Tab 1: Generate Recipe =======
+    async function generateRecipe() {
+        const ingredients = document.getElementById('ingredients').value.trim();
+        if (!ingredients) { alert('Please enter some ingredients!'); return; }
+
+        const body = {
+            ingredients: ingredients.split(',').map(s => s.trim()).filter(Boolean),
+            cuisine: document.getElementById('cuisine').value,
+            dietary: document.getElementById('dietary').value,
+            servings: parseInt(document.getElementById('servings').value)
+        };
+
+        setLoading('gen', true);
+        document.getElementById('recipe-card').classList.remove('show');
+        document.getElementById('gen-error').classList.remove('show');
+
+        try {
+            const res = await fetch('/api/recipe/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            if (!res.ok) throw new Error('Server error: ' + res.status);
+            const recipe = await res.json();
+            renderRecipe(recipe);
+        } catch (e) {
+            showError('gen', 'Failed to generate recipe. Make sure your OPENAI_API_KEY is set. Error: ' + e.message);
+        } finally {
+            setLoading('gen', false);
+        }
+    }
+
+    function renderRecipe(r) {
+        document.getElementById('r-name').textContent = r.name;
+        document.getElementById('r-desc').textContent = r.description;
+
+        document.getElementById('r-meta').innerHTML = `
+            <div class="meta-chip"><span>Cuisine</span><br><strong>${r.cuisine}</strong></div>
+            <div class="meta-chip"><span>Difficulty</span><br><strong>${r.difficulty}</strong></div>
+            <div class="meta-chip"><span>Prep</span><br><strong>${r.prepTimeMinutes} min</strong></div>
+            <div class="meta-chip"><span>Cook</span><br><strong>${r.cookTimeMinutes} min</strong></div>
+            <div class="meta-chip"><span>Servings</span><br><strong>${r.servings}</strong></div>
+        `;
+
+        document.getElementById('r-ingredients').innerHTML =
+            (r.ingredients || []).map(i => `<div class="ingredient">• ${i}</div>`).join('');
+
+        document.getElementById('r-steps').innerHTML =
+            (r.steps || []).map((s, i) =>
+                `<li><div class="step-num">${i + 1}</div><div>${s}</div></li>`
+            ).join('');
+
+        document.getElementById('r-tip').innerHTML =
+            `<strong>👨‍🍳 Chef's Tip</strong>${r.chefTip}`;
+
+        document.getElementById('r-tags').innerHTML =
+            (r.tags || []).map(t => `<span class="tag">#${t}</span>`).join('');
+
+        document.getElementById('recipe-card').classList.add('show');
+        document.getElementById('recipe-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ======= Tab 2: Streaming =======
+    async function streamIdeas() {
+        const ingredients = document.getElementById('stream-ingredients').value.trim();
+        if (!ingredients) { alert('Please enter some ingredients!'); return; }
+
+        const output = document.getElementById('stream-output');
+        output.innerHTML = '<span class="cursor"></span>';
+
+        try {
+            // EventSource for Server-Sent Events (streaming)
+            const url = `/api/recipe/stream?ingredients=${encodeURIComponent(ingredients)}`;
+            const response = await fetch(url);
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            output.innerHTML = '';
+            let cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            output.appendChild(cursor);
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) { cursor.remove(); break; }
+                const text = decoder.decode(value);
+                cursor.before(document.createTextNode(text));
+                output.scrollTop = output.scrollHeight;
+            }
+        } catch (e) {
+            output.innerHTML = '<span style="color:#e05c5c">Error connecting to server. Is Spring Boot running? ' + e.message + '</span>';
+        }
+    }
+
+    function clearStream() {
+        document.getElementById('stream-output').innerHTML =
+            '<span style="color:#444">// Streaming response will appear here word by word...</span>';
+    }
+
+    // ======= Tab 3: Ask Chef =======
+    function quickAsk(question) {
+        document.getElementById('question').value = question;
+        askChef();
+    }
+
+    async function askChef() {
+        const q = document.getElementById('question').value.trim();
+        if (!q) { alert('Please enter a question!'); return; }
+
+        setLoading('ask', true);
+        document.getElementById('answer-box').classList.remove('show');
+
+        try {
+            const res = await fetch(`/api/recipe/ask?q=${encodeURIComponent(q)}`);
+            if (!res.ok) throw new Error('Server error');
+            const answer = await res.text();
+            document.getElementById('answer-box').textContent = answer;
+            document.getElementById('answer-box').classList.add('show');
+        } catch (e) {
+            document.getElementById('answer-box').textContent = 'Error: ' + e.message;
+            document.getElementById('answer-box').classList.add('show');
+        } finally {
+            setLoading('ask', false);
+        }
+    }
+
+    // ======= Helpers =======
+    function setLoading(prefix, show) {
+        document.getElementById(prefix + '-loading').classList.toggle('show', show);
+    }
+
+    function showError(prefix, msg) {
+        const el = document.getElementById(prefix + '-error');
+        el.textContent = msg;
+        el.classList.add('show');
+    }
+</script>
+</body>
+</html>

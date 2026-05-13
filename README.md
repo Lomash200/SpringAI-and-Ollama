@@ -1,155 +1,269 @@
-# 🍳 Chef AI — Spring AI Recipe Generator
+# 🍳 Chef AI — Spring AI Recipe Generator (Ollama Edition)
 
-A complete Spring AI learning project. Enter your ingredients, get a full AI-generated recipe with steps, timing, and a chef's tip.
+An AI-powered Recipe Generator built using Spring Boot + Spring AI + Ollama.
+
+Enter your ingredients and get:
+- 🍝 Complete AI-generated recipes
+- 🧑‍🍳 Step-by-step cooking instructions
+- ⏱️ Cooking & preparation time
+- 💡 Chef tips
+- ⚡ Real-time streaming responses
+
+This project demonstrates how to integrate Local LLMs with Spring AI without using paid APIs.
 
 ---
 
-## What You'll Learn
+# 🚀 Tech Stack
+
+- Java 21
+- Spring Boot 3.3.5
+- Spring AI 1.0.0
+- Ollama
+- Phi3 Local LLM
+- Maven
+- Thymeleaf
+- WebFlux (Reactive Streaming)
+
+---
+
+# ✨ Features
+
+| Feature | Description |
+|---|---|
+| AI Recipe Generation | Generate structured recipes using AI |
+| Streaming Responses | Stream recipe ideas in real time |
+| Prompt Templates | Dynamic prompt creation |
+| Structured Output Parsing | Convert AI response directly into Java objects |
+| Local AI Integration | Uses Ollama locally (No OpenAI billing required) |
+| Interactive UI | Simple and modern frontend |
+
+---
+
+# 📚 Spring AI Concepts Used
 
 | Feature | Where | Spring AI API Used |
 |---|---|---|
-| Basic chat | `RecipeService.askChef()` | `chatClient.prompt().call().content()` |
-| Prompt Templates | `RecipeService.generateRecipe()` | `PromptTemplate` + `Map.of()` |
+| Basic Chat | `RecipeService.askChef()` | `chatClient.prompt().call().content()` |
+| Prompt Templates | `RecipeService.generateRecipe()` | `PromptTemplate + Map.of()` |
 | Structured Output | `RecipeService.generateRecipe()` | `.entity(Recipe.class)` |
 | Streaming | `RecipeService.streamRecipeSuggestion()` | `.stream().content()` → `Flux<String>` |
+| Provider Switching | OpenAI → Ollama | Spring AI abstraction |
 
 ---
 
-## Project Structure
+# 📁 Project Structure
 
-```
+```text
 spring-ai-recipe/
-├── pom.xml                                          ← Dependencies
+├── pom.xml
 ├── src/main/
 │   ├── java/com/recipe/
-│   │   ├── SpringAiRecipeApplication.java           ← Entry point
+│   │   ├── SpringAiRecipeApplication.java
 │   │   ├── controller/
-│   │   │   ├── RecipeController.java                ← REST API (3 endpoints)
-│   │   │   └── WebController.java                   ← Serves the HTML page
+│   │   │   ├── RecipeController.java
+│   │   │   └── WebController.java
 │   │   ├── service/
-│   │   │   └── RecipeService.java                   ← Spring AI logic ⭐
+│   │   │   └── RecipeService.java
 │   │   └── model/
-│   │       ├── Recipe.java                          ← Output record
-│   │       └── RecipeRequest.java                   ← Input record
+│   │       ├── Recipe.java
+│   │       └── RecipeRequest.java
 │   └── resources/
-│       ├── application.properties                   ← Config + API key
+│       ├── application.properties
 │       └── templates/
-│           └── index.html                           ← Web UI
+│           └── index.html
 └── src/test/
-    └── java/com/recipe/
-        └── RecipeServiceTest.java                   ← Tests
+````
+
+---
+
+# ⚙️ Setup & Run
+
+## Step 1 — Install Ollama
+
+Download and install Ollama:
+
+[https://ollama.com/download](https://ollama.com/download)
+
+---
+
+## Step 2 — Download Phi3 Model
+
+Open terminal:
+
+```bash
+ollama run phi3
+```
+
+This downloads the Phi3 local AI model.
+
+After installation you should see:
+
+```text
+>>> Send a message
+```
+
+Keep this terminal running.
+
+---
+
+## Step 3 — Configure application.properties
+
+```properties
+spring.ai.ollama.base-url=http://localhost:11434
+
+spring.ai.ollama.chat.options.model=phi3
+spring.ai.ollama.chat.options.temperature=0.3
+
+server.port=8080
+
+logging.level.org.springframework.ai=DEBUG
+logging.level.com.recipe=DEBUG
 ```
 
 ---
 
-## Setup & Run
+## Step 4 — Run Spring Boot Application
 
-### Step 1 — Get an OpenAI API Key
-Go to https://platform.openai.com/api-keys and create a key.
+Open a new terminal:
 
-### Step 2 — Set your API key
-
-**Option A: Environment variable (recommended)**
 ```bash
-export OPENAI_API_KEY=sk-your-key-here
+mvn spring-boot:run
 ```
 
-**Option B: Edit application.properties directly**
-```properties
-spring.ai.openai.api-key=sk-your-key-here
-```
+---
 
-### Step 3 — Run the app
-```bash
-./mvnw spring-boot:run
-```
+## Step 5 — Open Browser
 
-### Step 4 — Open your browser
-```
+```text
 http://localhost:8080
 ```
 
 ---
 
-## API Endpoints
+# 🔥 API Endpoints
 
-### 1. Generate a Recipe (Structured Output)
-```bash
-curl -X POST http://localhost:8080/api/recipe/generate \
-  -H "Content-Type: application/json" \
-  -d '{
-    "ingredients": ["chicken", "garlic", "lemon", "olive oil"],
-    "cuisine": "Italian",
-    "dietary": "none",
-    "servings": 4
-  }'
+## 1️⃣ Generate Recipe
+
+### POST
+
+```http
+/api/recipe/generate
 ```
 
-### 2. Stream Recipe Ideas
-```bash
-curl http://localhost:8080/api/recipe/stream?ingredients=pasta,tomato,basil
-```
+### Request Body
 
-### 3. Ask Chef AI
-```bash
-curl "http://localhost:8080/api/recipe/ask?q=How+do+I+make+pasta+al+dente"
+```json
+{
+  "ingredients": ["pasta", "garlic", "olive oil"],
+  "cuisine": "Italian",
+  "dietary": "Vegetarian",
+  "servings": 2
+}
 ```
 
 ---
 
-## Key Spring AI Concepts
+## 2️⃣ Stream Recipe Suggestions
 
-### ChatClient — the main API
+### GET
+
+```http
+/api/recipe/stream?ingredients=pasta,tomato,basil
+```
+
+Returns streaming AI responses using Server-Sent Events (SSE).
+
+---
+
+## 3️⃣ Ask Chef AI
+
+### GET
+
+```http
+/api/recipe/ask?q=How do I make pasta al dente?
+```
+
+---
+
+# 🧠 Key Spring AI Concepts
+
+## ChatClient
+
 ```java
-// Build once, inject everywhere
 ChatClient chatClient = builder
-    .defaultSystem("You are a chef...")
+    .defaultSystem("You are a professional chef...")
     .build();
-
-// Use it
-String response = chatClient
-    .prompt("Make a pasta recipe")
-    .call()
-    .content();
 ```
 
-### PromptTemplate — dynamic prompts
+---
+
+## PromptTemplate
+
 ```java
-PromptTemplate template = new PromptTemplate("Cook {ingredient} in {style} style");
-Prompt prompt = template.create(Map.of("ingredient", "chicken", "style", "Thai"));
+PromptTemplate template =
+    new PromptTemplate("Cook {ingredient} in {style} style");
 ```
 
-### Output Parser — structured output
+---
+
+## Structured Output Parsing
+
 ```java
-// AI response automatically parsed into your Java record!
 Recipe recipe = chatClient
     .prompt(prompt)
     .call()
     .entity(Recipe.class);
 ```
 
-### Streaming — real-time responses
+---
+
+## Streaming Responses
+
 ```java
 Flux<String> stream = chatClient
-    .prompt("Give me 3 recipe ideas")
+    .prompt("Give me recipe ideas")
     .stream()
     .content();
 ```
 
 ---
 
-## Next Steps (extend the project!)
+# 🎯 What I Learned
 
-1. **Add RAG** — Store recipes in a VectorStore, retrieve similar ones
-2. **Image Generation** — Add DALL-E to generate a recipe photo
-3. **Chat Memory** — Use `MessageChatMemoryAdvisor` for multi-turn conversation
-4. **Function Calling** — Add a function to look up ingredient nutrition info
-5. **Switch Models** — Change `spring.ai.openai` to `spring.ai.anthropic` and use Claude
+* Spring AI integration
+* Local LLM integration using Ollama
+* Reactive Streaming with WebFlux
+* Prompt Engineering
+* Structured AI responses
+* Provider switching in Spring AI
+* REST API development using Spring Boot
 
 ---
 
-## Requirements
+# 🚀 Future Improvements
 
-- Java 21+
-- Maven 3.8+
-- OpenAI API Key
+* JWT Authentication
+* Save recipes using MySQL
+* AI Chat Memory
+* Recipe History
+* Image Generation
+* RAG (Retrieval-Augmented Generation)
+* Docker Deployment
+* Swagger/OpenAPI
+
+---
+
+# 💻 Requirements
+
+* Java 21+
+* Maven 3.8+
+* Ollama Installed
+* Phi3 Model Downloaded
+
+---
+
+# 👨‍💻 Author
+
+Lomash Badole
+
+Java Backend Developer | Spring Boot | Spring AI | REST APIs
